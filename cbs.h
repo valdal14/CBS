@@ -21,7 +21,7 @@ struct SensorData
 
 struct Sensor
 {
-    struct SensorData *sensor_data;
+    struct SensorData data;
     struct Sensor *next;
 };
 

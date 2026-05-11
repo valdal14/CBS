@@ -13,7 +13,7 @@ void show_error(int object_type)
     {
         case 0:
             ERR01;
-            break;
+            exit(1);
         default:
             ERR00;
             exit(1);
@@ -41,6 +41,7 @@ int main(void)
 {
     struct CBS *cbs = NULL;
     init_cbs(&cbs);
-    
+    printf("count = %d\n", cbs->count);
+    free(cbs);
     return 0;
 }
