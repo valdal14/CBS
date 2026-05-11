@@ -11,6 +11,9 @@
 // Errors
 #define ERR00 fprintf(stderr, "Unsupported object type\n");
 #define ERR01 fprintf(stderr, "Could not allocated space for the CBS wrapper\n");
+// Validation functions
+#define INDOOR_TEMP 0
+#define ENGINE_TEMP 1
 
 struct SensorData
 {
@@ -32,5 +35,14 @@ struct CBS
     int count;
 };
 
+// Validation Engine 
+extern unsigned char (*validation[2])(float);
+unsigned char val_indoor(float temp);
+unsigned char val_engine(float temp);
+
+// Test functions 
+void assert_indoor_temp_valid(void);
+void assert_indoor_temp_corrupt(void);
+void assert_indoor_temp_missing_data(void);
 
 #endif

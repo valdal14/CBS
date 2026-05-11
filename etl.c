@@ -2,6 +2,31 @@
 #include <stdlib.h>
 #include "cbs.h"
 
+unsigned char (*validation[2])(float) = {val_indoor, val_engine};
+
+/**
+ * @brief Validate the given temp
+ * @param float temp
+ * @return unsigned char
+ */
+unsigned char val_indoor(float temp)
+{
+    // common CSV missing data flag
+    if(temp == -999) return STATUS_MISSING_DATA;
+    return temp >= 15.0 && temp <= 30.0 ? STATUS_VALID : STATUS_CORRUPT;
+}
+
+/**
+ * @brief Validate the given temp 
+ * @param float temp
+ * @return unsigned char
+ */
+unsigned char val_engine(float temp)
+{
+    if(temp == -999) return STATUS_MISSING_DATA;
+    return temp >= 90.0 && temp <= 150.0 ? STATUS_VALID : STATUS_CORRUPT;
+}
+
 /**
  * @brief Show the error message based on the given object_type
  * @param int object_type
@@ -41,7 +66,12 @@ int main(void)
 {
     struct CBS *cbs = NULL;
     init_cbs(&cbs);
-    printf("count = %d\n", cbs->count);
+    
+    // testing the validation
+    assert_indoor_temp_valid();
+    assert_indoor_temp_corrupt();
+    assert_indoor_temp_missing_data();
+
     free(cbs);
     return 0;
 }
