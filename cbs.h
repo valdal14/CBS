@@ -4,6 +4,7 @@
 #include <stddef.h>
 
 // Filenames
+#define CSV_PATH "sensors.csv"
 #define CLEAN_DATA_PATH "clean_data.bin"
 #define QUARANTINE_DATA_PATH "quarantine.log"
 // Status Flags
