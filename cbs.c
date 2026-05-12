@@ -40,6 +40,12 @@ void show_error(int object_type)
         case 0:
             ERR01;
             exit(1);
+        case 1:
+            ERR06;
+            exit(1);
+        case 2:
+            ERR06;
+            exit(1);
         default:
             ERR00;
             exit(1);
@@ -47,19 +53,16 @@ void show_error(int object_type)
 }
 
 /**
- * @brief Validates the status of a single SensorData:
- * TODO: Implement the logic later on to discard the data 
- * that are not valid or perhaps save them into a different
- * file in the disk.
- *
+ * @brief Validates the status of a single SensorData flag 
+ * if the status is valid return 1 otherwise returns false
  * @param int status: The status flaag of the SensorData
  * @param int id: The id of the SensorData
- * @return void
+ * @return int
  */
-void check_for_sensor_data_error(int status, int id)
+int check_for_sensor_data_error(int status, int id)
 {
 
-    if((status & STATUS_VALID) == 1) return;
+    if((status & STATUS_VALID) == 1) return 1;
     
     switch(status)
     {        
@@ -74,7 +77,7 @@ void check_for_sensor_data_error(int status, int id)
             break;
     }
 
-    exit(1);
+    return 0;
 }
 
 /**
@@ -134,18 +137,54 @@ void add_sensor_data(struct CBS **cbs_ref, float temp, int sensor_type)
 }
 
 /**
- * @brief Mock the extraction of the data 
+ * @brief Serializes the data and stores the valid and the errors
+ * on disk.
  * @param struct CBS double pointer
  * @return void
  */
-void extract_data(struct CBS **cbs_ref)
+void serialize_pipeline(struct CBS **cbs_ref)
 {
-    add_sensor_data(cbs_ref, 17.0, INDOOR_TEMP);
-    add_sensor_data(cbs_ref, 27.34, INDOOR_TEMP);
-    add_sensor_data(cbs_ref, 17.98, INDOOR_TEMP);
-    // invalid data mock 
-    add_sensor_data(cbs_ref, -999.0, ENGINE_TEMP);
-    add_sensor_data(cbs_ref, 800, INDOOR_TEMP);
+    printf("\n- SensorData Serialization started -------------\n");
+    printf("==================================================\n");
+    int records = cbs_ref[0]->count;
+    int n_errors = 0;
+    int n_valid = 0;
+
+    FILE *fbytes = fopen(CLEAN_DATA_PATH, "wb");
+    if(fbytes == NULL) show_error(FIL_O);
+    
+    FILE *ferror = fopen(QUARANTINE_DATA_PATH, "w");
+    if(ferror == NULL) show_error(FIL_O);
+
+    struct Sensor *current = cbs_ref[0]->head;
+
+    while(current != NULL)
+    {
+        if(check_for_sensor_data_error(current->data.status, current->data.sensor_id) == 1)
+        {
+            printf("Writing SensorData with id: %d\n", current->data.sensor_id);
+            fwrite(&current->data, sizeof(struct SensorData), 1, fbytes);
+            n_valid += 1;
+        }
+        else
+        {
+            printf("[ERROR] Reporting SensorData error with id: %d\n", current->data.sensor_id); 
+            fprintf(ferror, 
+                    "SensorData id: %d - Temp: %.2f - Status: %d\n", 
+                    current->data.sensor_id, current->data.temperature, current->data.status
+            );
+            n_errors += 1;
+        }
+
+        current = current->next;
+    }
+
+    fclose(fbytes);
+    fclose(ferror);
+
+    printf("==================================================\n");
+    printf("Total Records: %d - Valid: %d - Errors: %d\n", records, n_valid, n_errors);
+    printf("--------------------------------------------------\n");
 }
 
 /**
@@ -219,15 +258,4 @@ void free_cbs(struct CBS **cbs_ref)
 
     free(*cbs_ref);
     *cbs_ref = NULL;
-}
-
-int main(void)
-{
-    struct CBS *cbs = NULL;
-    init_cbs(&cbs);
-    extract_data(&cbs);
-
-    print_pipeline_status(&cbs);
-    free_cbs(&cbs);
-    return 0;
 }
